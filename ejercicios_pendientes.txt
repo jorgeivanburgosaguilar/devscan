@@ -1,0 +1,60 @@
+ETAPA 00 — cargo, main, println!, keywords (caps. 1–2)
+=========================================================
+
+Abre una terminal en D:\Desarrollo\learn-rust y sigue esta lista.
+
+1. QUÉ CAMBIÓ
+   - Cargo.toml: el paquete se llama ahora "devscan" (antes "learn-rust").
+   - src/main.rs: ejemplo comentado de println!, let y mut.
+
+2. QUÉ VER (abre src/main.rs)
+   - src/main.rs:5   fn main        -> punto de entrada (C#: static void Main, Go: func main)
+   - src/main.rs:9   println! y env! -> son MACROS (el ! lo indica). env! lee la versión de Cargo.toml al compilar.
+   - src/main.rs:12  let            -> variable INMUTABLE por defecto (C#: parecido a readonly)
+   - src/main.rs:16  let mut        -> mutable, hay que pedirlo explícito
+
+3. QUÉ PROBAR (jugar)
+   Edita src/main.rs, ejecuta `cargo build` y lee el error completo de cada caso.
+   Al terminar, vuelve al código original con:  git checkout src/main.rs
+
+   a. Quita `mut` en la línea 16                         -> error E0384 (assign twice to immutable variable)
+   b. Shadowing: cambia la línea 17 por
+      let counter = counter + 1;                         -> ¿por qué compila si es inmutable?
+   c. Quita el ! de println: println("hola");            -> error E0423 "expected function, found macro"
+   d. println!("{} {}", 1);                              -> error al COMPILAR (en C# sería FormatException en runtime)
+   e. println!("{nombre}");  (variable que no existe)    -> error: cannot find value
+   f. let s = format!("v{}", 1); println!("{s}");        -> format! devuelve un String
+   g. let v = vec![1, 2, 3]; println!("{:?}", v);        -> ¿qué hace :? (formato Debug)?
+
+4. COMANDOS A EJECUTAR
+   cargo build                          compila
+   cargo run                            compila y ejecuta
+   cargo run -- pending D:\Desarrollo   lo que va después de -- es para TU programa (por ahora se ignora)
+   cargo fmt                            formatea el código
+   cargo clippy -- -D warnings          linter; los avisos cuentan como error
+   rustc --explain E0384                explicación larga de cualquier código de error
+
+5. ERRORES COMUNES DE NOVATO
+   - Olvidar `mut`        -> E0384. Solución: let mut counter.
+   - Olvidar el !         -> E0423. Solución: println!(...).
+   - `cargo run pending`  -> cargo se queda con "pending". Solución: cargo run -- pending.
+
+6. CHECKPOINT DEL LIBRO
+   Ninguno en esta etapa.
+
+7. MINI EJERCICIO
+   Punto 3b: quita `mut` y usa shadowing (let counter = counter + 1;). Explica con tus palabras
+   la diferencia entre shadowing y mut. (Pista: shadowing crea una variable NUEVA y puede cambiar de tipo.)
+
+8. PREGUNTAS Y RESPUESTAS
+   P: ¿Qué diferencia hay entre poner o no poner el !?
+   R: El ! indica que se invoca una MACRO, no una función. Sin él, Rust busca una función llamada
+      println y falla (E0423). println! es macro porque:
+        1) Rust no tiene funciones con argumentos variables (no hay params de C# ni ...any de Go).
+        2) Revisa el formato al compilar: println!("{} {}", 1) no compila. En C# string.Format
+           falla en runtime; en Go fmt.Printf compila y solo `go vet` avisa.
+      Otras macros: format! (devuelve String), vec! (crea un Vec), panic!, assert_eq!, env!.
+      Más adelante (etapa 07) escribirás una propia con macro_rules!.
+      Ojo: el ! tiene otros dos usos: !x (el "no" lógico) y `-> !` (tipo "nunca retorna").
+      Regla práctica: si el ! va pegado a un nombre y antes de ( [ {, es una macro.
+      Práctica: puntos 3c, 3d, 3f y 3g.

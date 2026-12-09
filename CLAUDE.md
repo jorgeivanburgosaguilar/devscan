@@ -90,6 +90,21 @@ Al terminar una etapa, entrega siempre un resumen con estas cinco secciones:
 4. **Checkpoint del libro** que se cumple, si lo hay.
 5. **Mini ejercicio opcional** para que el alumno lo escriba.
 
+Además del chat, **sobrescribe `ejercicios_pendientes.txt`** (raíz del repo, texto plano en español) con ese mismo resumen,
+para que el alumno lo abra sin Claude y practique por su cuenta. Se **reemplaza entero** en cada etapa (solo contiene la
+etapa actual; el historial queda en los tags). Secciones: 1 Qué cambió, 2 Qué ver (`archivo:línea`), 3 Qué probar (cosas con
+las que jugar, y al final `git checkout` para volver al código de la etapa), 4 Comandos a ejecutar, 5 Errores comunes,
+6 Checkpoint del libro, 7 Mini ejercicio, 8 Preguntas y respuestas.
+
+### Fase de preguntas y respuestas
+
+Tras el resumen, el chat queda en **preguntas y respuestas** hasta que el alumno escriba exactamente
+**"que avancemos a la siguiente leccion"**:
+
+- Solo se responden dudas de la etapa actual y de las anteriores. No se escribe código de la etapa siguiente.
+- Si una respuesta deja algo para practicar, se agrega a la sección 8 de `ejercicios_pendientes.txt`.
+- El commit y el tag siguen necesitando aprobación aparte.
+
 ## 6. Dinámica
 
 Claude escribe cada etapa con comentarios que explican los conceptos. El alumno revisa el diff y pregunta. Si prefiere
@@ -129,4 +144,4 @@ cargo test
 
 ## 9. Estado actual
 
-El repo solo tiene el `cargo new` inicial (`src/main.rs` con "Hola mundo", edición 2024). Falta empezar la etapa 00.
+Etapa 00 hecha (paquete `devscan`, `src/main.rs` didáctico); en fase de preguntas y respuestas, pendiente de commit/tag.
