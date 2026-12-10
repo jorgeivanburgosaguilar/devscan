@@ -27,6 +27,11 @@ con C# y con Go cuando ayude (por ejemplo: errores con `Result`/`?` vs excepcion
 vs goroutines; traits vs interfaces; `Drop` vs `IDisposable`/`defer`). No asumas conocimientos previos de ownership,
 lifetimes ni del compilador de Rust.
 
+**Cómo explicar:** el alumno quiere entender el "mapa mental" del lenguaje, no memorizar sintaxis. Para cada concepto nuevo,
+di primero **qué problema cubre el diseño** (por ejemplo: `Result` pone el error en el tipo para que no se pueda olvidar
+revisarlo) y ancla la explicación a C#, Go, Python o JS. Si una duda no avanza, busca qué pregunta real hay detrás en vez
+de repetir la misma explicación con otras palabras.
+
 ## 3. Idioma
 
 Explicaciones, resúmenes y comentarios didácticos en **español**. Código e identificadores en **inglés**.
@@ -74,8 +79,11 @@ devscan github  [ruta]  # API de GitHub: archivado, fork, rama por defecto, últ
 - Usa **Context7** para la documentación de crates y APIs (thiserror, tokio, reqwest, serde, clap, tempfile, windows-sys),
   porque el conocimiento propio puede estar desactualizado.
 - **Cierre de cada etapa:** `cargo fmt`, `cargo clippy -- -D warnings`, `cargo test` (cuando ya haya tests) y una ejecución
-  real sobre `D:\Desarrollo`; después un commit `etapa-NN: <descripción>`, un tag `etapa-NN` y el resumen obligatorio de abajo.
-  Los commits y tags solo se hacen cuando el alumno lo apruebe.
+  real sobre `D:\Desarrollo`; después un commit `etapa-NN: <descripción>` (sin tags) y el resumen obligatorio de abajo.
+  Los commits solo se hacen cuando el alumno lo apruebe (excepción: la frase de avance, ver abajo).
+- **Guardar antes de avanzar:** cuando el alumno escribe la frase de avance, **primero** guarda la etapa que termina
+  (verifica `cargo fmt`/`clippy`, `git add`, commit `etapa-NN: <descripción>`; sin tags) y **solo después** empieza
+  la nueva etapa. Nunca se modifica el código de la etapa nueva con la anterior sin commitear.
 
 ### Resumen obligatorio al cerrar cada etapa
 
@@ -92,18 +100,24 @@ Al terminar una etapa, entrega siempre un resumen con estas cinco secciones:
 
 Además del chat, **sobrescribe `ejercicios_pendientes.txt`** (raíz del repo, texto plano en español) con ese mismo resumen,
 para que el alumno lo abra sin Claude y practique por su cuenta. Se **reemplaza entero** en cada etapa (solo contiene la
-etapa actual; el historial queda en los tags). Secciones: 1 Qué cambió, 2 Qué ver (`archivo:línea`), 3 Qué probar (cosas con
+etapa actual; el historial queda en los commits). Secciones: 1 Qué cambió, 2 Qué ver (`archivo:línea`), 3 Qué probar (cosas con
 las que jugar, y al final `git checkout` para volver al código de la etapa), 4 Comandos a ejecutar, 5 Errores comunes,
 6 Checkpoint del libro, 7 Mini ejercicio, 8 Preguntas y respuestas.
 
 ### Fase de preguntas y respuestas
 
 Tras el resumen, el chat queda en **preguntas y respuestas** hasta que el alumno escriba exactamente
-**"que avancemos a la siguiente leccion"**:
+**"avanza a la siguiente leccion"**:
 
 - Solo se responden dudas de la etapa actual y de las anteriores. No se escribe código de la etapa siguiente.
 - Si una respuesta deja algo para practicar, se agrega a la sección 8 de `ejercicios_pendientes.txt`.
-- El commit y el tag siguen necesitando aprobación aparte.
+- La frase de avance cuenta como aprobación del commit de la etapa que termina (ver "Guardar antes de avanzar").
+  En cualquier otro momento, el commit necesita aprobación aparte.
+- **Retroalimentación:** al recibir la frase de avance, **antes** de commitear, resume las dudas reales del alumno en esa
+  etapa en `retroalimentacion.md` (raíz del repo). Es **acumulativo** (una sección por etapa, la más nueva al final; no se
+  sobrescribe) y va en formato pregunta/respuesta, en español, con la idea clave y la corrección de cada malentendido
+  (comparando con C#/Go/Python/JS). Se commitea junto con la etapa. Es distinto de `ejercicios_pendientes.txt`, que sí se
+  reemplaza en cada etapa.
 
 ## 6. Dinámica
 
@@ -113,12 +127,12 @@ Claude revisa y explica los errores del compilador).
 
 ## 7. Etapas
 
-Cada etapa = 1 commit + tag `etapa-NN`. Marca `[x]` al cerrarla.
+Cada etapa = 1 commit `etapa-NN: <descripción>` (sin tags). Marca `[x]` al cerrarla.
 
 | Estado | # | Entregable | Conceptos de Rust | Caps. | Checkpoint |
 |---|---|---|---|---|---|
-| [ ] | 00 | Renombrar a `devscan`; rustfmt, clippy, `cargo run -- …` | cargo, `main`, `println!`, keywords | 1–2 | — |
-| [ ] | 01 | `devscan <ruta>` lista subcarpetas directas con `.git` | tipos, `let`/`mut`, `if`, `match` sobre args, `for`, `env::args`, `fs::read_dir` | 3–4 | CLI mínimo con args |
+| [x] | 00 | Renombrar a `devscan`; rustfmt, clippy, `cargo run -- …` | cargo, `main`, `println!`, keywords | 1–2 | — |
+| [x] | 01 | `devscan <ruta>` lista subcarpetas directas con `.git` | tipos, `let`/`mut`, `if`, `match` sobre args, `for`, `env::args`, `fs::read_dir` | 3–4 | CLI mínimo con args |
 | [ ] | 02 | `struct Repo`, `Repo::new`, búsqueda recursiva (se detiene en `.git`); nombre `owner/repo` parseando `git remote get-url` (https y ssh) | struct, `impl`, constructores, `Vec`, `String` vs `&str`, inmutabilidad, `Command` | 3.1, 5, 5.1–5.2 | — |
 | [ ] | 03 | `enum Remote { GitHub{owner,repo}, Other(String), None }` y `enum Finding { Uncommitted{..}, Unpushed{ahead}, NoUpstream{branch}, NoRemote, Stale{days}, Junk{..}, Behind{n} }` | enums con datos, `match` exhaustivo, `Option`, `if let` | 6, 6.1 | Enum con datos + `match` exhaustivo |
 | [ ] | 04 | `devscan pending`: parsear porcelain v2 a `StatusLine<'a>` que toma prestado de la salida de git; cronómetro con `Drop`; newtype `RepoPath` con `Deref` | ownership, `&`/`&mut`, move vs clone, lifetimes, `Box`, `Drop`, `Deref` | 7, 7.1–7.3 | Explicar por qué `let s2 = s1` invalida `s1` |
@@ -144,4 +158,4 @@ cargo test
 
 ## 9. Estado actual
 
-Etapa 00 hecha (paquete `devscan`, `src/main.rs` didáctico); en fase de preguntas y respuestas, pendiente de commit/tag.
+Etapas 00 y 01 commiteadas. Etapa 02 en curso (sin commitear). Las dudas de cada etapa se acumulan en `retroalimentacion.md`.
