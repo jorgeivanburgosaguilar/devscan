@@ -94,3 +94,59 @@ a fondo en la etapa 06.
 Para cada decisión de diseño de Rust, pregúntate **qué problema evita**: errores olvidados (`Result`), `null` (`Option`),
 casos sin cubrir (`match` exhaustivo), conversiones silenciosas a texto (`Display`). Casi siempre es lo mismo: mover un error
 de ejecución a tiempo de compilación, a cambio de escribir un poco más.
+
+---
+
+## Etapa 02: struct, impl, Vec, String vs &str, Command
+
+### 02.1: `struct Repo` e `impl`
+
+#### 1. ¿`Repo::new` es un constructor? ¿`impl` es solo para `struct`?
+`Repo::new` **hace el papel** de constructor, pero el lenguaje no lo trata como tal: es una función normal (sin `self`) que
+arma y devuelve un `Repo`. `new` es solo una convención; podría llamarse `create`, y también puedes escribir
+`Repo { path }` directamente. Es el equivalente a un método `static` de C# o a `NewRepo()` de Go. `impl` sirve para los tipos
+que defines tú: hoy solo `struct`; con `enum` se usa igual (etapa 03).
+
+#### 2. ¿Qué significa `&`? ¿Tengo que prestar valores explícitamente, o muere la variable al terminar mi función?
+Cada valor tiene **un solo dueño** y se libera cuando termina el bloque del dueño.
+- **Sin `&`** (`Repo::new(path)`): entregas el valor; la otra función (o el struct que lo guarda) es la nueva dueña. Tú ya
+  no puedes usarlo (*move*).
+- **Con `&`** (`print(&self)`): solo lo prestas; sigues siendo el dueño.
+En C#/Go pasar un objeto comparte la referencia y el GC decide cuándo liberarlo; en Rust el compilador lo decide en
+compilación.
+
+#### 3. ¿`path` se mueve a `Repo::new` porque ya no se usa, o por otra razón?
+Corrección del alumno, y es la buena: el move ocurre porque **el struct guarda el valor en su campo**, así que necesita ser
+su dueño. "Ya no se usa después" es la consecuencia, no la razón.
+
+#### 4. ¿Esto es "manejar la memoria"? En C# también usaba `using` para liberar rápido.
+Matiz: `using` en C# no libera **memoria** (eso lo hace el GC cuando quiere), sino **recursos** (archivos, sockets) vía
+`Dispose()`, justo al salir del bloque. Rust funciona como si **todo** tuviera un `using` implícito: el valor se libera al
+salir del bloque de su dueño. La queja de que "hay que manejar la memoria" no es `malloc`/`free`, sino pensar quién es el
+dueño de cada valor, y el compilador lo revisa. `Drop` (etapa 04) es el equivalente de `IDisposable`.
+
+#### 5. `using` va por bloques, pero tú hablas de dueños: ¿el `for` es dueño de un pedazo?
+Los dos conviven: el **dueño** dice de quién es el valor y el **bloque** dice cuándo se libera. En
+`for entry in entries`, `entry`, `path` y `repo` nacen en cada vuelta y se liberan al terminar esa vuelta. Con un move, el
+valor se libera cuando muere su nuevo dueño (aquí `repo`, al final de la misma vuelta).
+
+#### 6. ¿`Repo.path` es estático? ¿Quién lee `path`?
+`path` es un campo **de instancia** (`self.path` o `repo.path`). Lo "estático" es `Repo::new` (se llama con `::` sobre el
+tipo; los métodos con `.` sobre una instancia). Fuera del `impl` nadie lee `repo.path`: solo `print` (línea 26). El campo es
+privado al módulo y el exterior usa métodos.
+
+#### 7. ¿Puedo llamar `display` a mi método en vez de `print`?
+Sí, el nombre es libre. No choca con `PathBuf::display` porque cada tipo tiene su propio espacio de métodos (como dos clases
+con `ToString` en C#).
+
+#### 8. Errores del compilador de este mini-paso
+- `E0382: borrow of moved value: path`: usar `path` después de `Repo::new(path)`. El compilador sugiere `.clone()`, pero lo
+  correcto casi siempre es no usarlo o usar `repo.path`.
+- `E0599: no method named print`... `this is an associated function, not a method`: olvidaste `&self`.
+- `E0594: cannot assign to repo.path, as repo is not declared as mutable`: `mut` va en la variable, no en el campo.
+
+#### 9. Cambio de rumbo (feedback sobre el diseño de la etapa)
+Un mini-paso que solo crea un `struct` e imprime "no sirve". Desde 02.2, **cada mini-paso entrega algo funcional de
+`devscan`** y los conceptos se enseñan al servicio de esa función. Los mini ejercicios solo usan APIs ya vistas; si
+proponen una nueva, se dice cuál es. (El ejercicio de 02.1 también se rehízo: un campo `number` dentro del `Repo`, no un
+parámetro suelto.)

@@ -73,21 +73,34 @@ devscan github  [ruta]  # API de GitHub: archivado, fork, rama por defecto, últ
 - **Una etapa a la vez, y solo cuando el alumno la pida.** No te adelantes ni avances a la siguiente sin confirmación.
 - Usa **solo los conceptos de la etapa actual y las anteriores** (nada de `async` en la etapa 3, por ejemplo).
 - **Poco código:** la versión más simple que compile y enseñe el concepto. Cada etapa añade ~50–150 líneas.
+- **Cada etapa se divide en mini-pasos** (`NN.1`, `NN.2`, …; normalmente 2–4). **Cada mini-paso entrega algo funcional de
+  `devscan`**: algo nuevo que se ve al ejecutar la app (no basta con "crear un struct e imprimir"). Los conceptos se enseñan
+  al servicio de esa función: 1–2 conceptos principales y ~20–60 líneas nuevas. Nada de conceptos "de relleno" (arrays con
+  tamaño, guards, shadowing…) si el mini-paso no los necesita. Al empezar una etapa, muestra la **lista de sus mini-pasos**
+  (con lo que hace la app al terminar cada uno) y escribe solo el primero. Todo mini-paso termina en la fase de preguntas y
+  respuestas (abajo).
+- **No adelantar conceptos:** en explicaciones y ejercicios no se mencionan traits, genéricos ni nada de etapas futuras. Los
+  **mini ejercicios usan solo APIs ya vistas**; si se propone una nueva, se dice explícitamente cuál es y qué hace. El dato
+  que piden debe tener sentido de diseño (por ejemplo, un campo del struct y no un parámetro suelto).
 - Los comentarios didácticos explican el concepto de Rust usado y su equivalente en C# o Go.
 - Muestra y explica los **errores del compilador que enseñan algo** (borrow checker, lifetimes, move). No los escondas.
 - **Nunca borres archivos del usuario.** `junk` solo sugiere comandos.
 - Usa **Context7** para la documentación de crates y APIs (thiserror, tokio, reqwest, serde, clap, tempfile, windows-sys),
   porque el conocimiento propio puede estar desactualizado.
-- **Cierre de cada etapa:** `cargo fmt`, `cargo clippy -- -D warnings`, `cargo test` (cuando ya haya tests) y una ejecución
-  real sobre `D:\Desarrollo`; después un commit `etapa-NN: <descripción>` (sin tags) y el resumen obligatorio de abajo.
+- **Cierre de cada mini-paso:** `cargo fmt`, `cargo clippy -- -D warnings`, `cargo test` (cuando ya haya tests) y una
+  ejecución real sobre `D:\Desarrollo`; después el resumen obligatorio de abajo. **Hay un commit por mini-paso**
+  (`etapa-NN.M: <descripción>`, por ejemplo `etapa-02.1: struct Repo e impl`; sin tags), que guarda también su
+  `ejercicios_pendientes.md` y `retroalimentacion.md`, para conservar el historial de ejercicios.
   Los commits solo se hacen cuando el alumno lo apruebe (excepción: la frase de avance, ver abajo).
-- **Guardar antes de avanzar:** cuando el alumno escribe la frase de avance, **primero** guarda la etapa que termina
-  (verifica `cargo fmt`/`clippy`, `git add`, commit `etapa-NN: <descripción>`; sin tags) y **solo después** empieza
-  la nueva etapa. Nunca se modifica el código de la etapa nueva con la anterior sin commitear.
+- **Guardar antes de avanzar:** cuando el alumno escribe la frase de avance, **primero** guarda el mini-paso que termina
+  (actualiza `retroalimentacion.md`, verifica `cargo fmt`/`clippy`, `git add`, commit `etapa-NN.M: <descripción>`; sin
+  tags) y **solo después** empieza el mini-paso siguiente. Nunca se modifica el código del mini-paso nuevo con el anterior
+  sin commitear. Si el mini-paso era el último de la etapa, además se marca la etapa `[x]` en la tabla de la sección 7
+  (dentro del mismo commit).
 
 ### Resumen obligatorio al cerrar cada etapa
 
-Al terminar una etapa, entrega siempre un resumen con estas cinco secciones:
+Al terminar **cada mini-paso**, entrega siempre un resumen breve (referido a ese mini-paso) con estas cinco secciones:
 
 1. **Qué cambió:** archivos y comandos nuevos.
 2. **Qué observar:** las líneas o archivos concretos (`archivo.rs:línea`) donde está cada concepto nuevo y qué fijarse en cada
@@ -98,25 +111,28 @@ Al terminar una etapa, entrega siempre un resumen con estas cinco secciones:
 4. **Checkpoint del libro** que se cumple, si lo hay.
 5. **Mini ejercicio opcional** para que el alumno lo escriba.
 
-Además del chat, **sobrescribe `ejercicios_pendientes.txt`** (raíz del repo, texto plano en español) con ese mismo resumen,
-para que el alumno lo abra sin Claude y practique por su cuenta. Se **reemplaza entero** en cada etapa (solo contiene la
-etapa actual; el historial queda en los commits). Secciones: 1 Qué cambió, 2 Qué ver (`archivo:línea`), 3 Qué probar (cosas con
+Además del chat, **sobrescribe `ejercicios_pendientes.md`** (raíz del repo, **Markdown** en español: encabezados `##` por
+sección, tablas, listas y bloques de código con lenguaje) con ese mismo resumen,
+para que el alumno lo abra sin Claude y practique por su cuenta. Se **reemplaza entero** en cada mini-paso (solo contiene
+el mini-paso actual; el historial queda en los commits) y al inicio lleva la **lista de mini-pasos de la etapa**, con el
+actual marcado. Secciones: 1 Qué cambió, 2 Qué ver (`archivo:línea`), 3 Qué probar (cosas con
 las que jugar, y al final `git checkout` para volver al código de la etapa), 4 Comandos a ejecutar, 5 Errores comunes,
 6 Checkpoint del libro, 7 Mini ejercicio, 8 Preguntas y respuestas.
 
 ### Fase de preguntas y respuestas
 
 Tras el resumen, el chat queda en **preguntas y respuestas** hasta que el alumno escriba exactamente
-**"avanza a la siguiente leccion"**:
+**"avanza a la siguiente leccion"**. La frase avanza **un mini-paso**: commitea el que termina y empieza el siguiente (si era
+el último de la etapa, empieza el primer mini-paso de la etapa que sigue).
 
-- Solo se responden dudas de la etapa actual y de las anteriores. No se escribe código de la etapa siguiente.
-- Si una respuesta deja algo para practicar, se agrega a la sección 8 de `ejercicios_pendientes.txt`.
-- La frase de avance cuenta como aprobación del commit de la etapa que termina (ver "Guardar antes de avanzar").
+- Solo se responden dudas del mini-paso actual y de los anteriores. No se escribe código del mini-paso siguiente.
+- Si una respuesta deja algo para practicar, se agrega a la sección 8 de `ejercicios_pendientes.md`.
+- La frase de avance cuenta como aprobación del commit del mini-paso que termina (ver "Guardar antes de avanzar").
   En cualquier otro momento, el commit necesita aprobación aparte.
-- **Retroalimentación:** al recibir la frase de avance, **antes** de commitear, resume las dudas reales del alumno en esa
-  etapa en `retroalimentacion.md` (raíz del repo). Es **acumulativo** (una sección por etapa, la más nueva al final; no se
-  sobrescribe) y va en formato pregunta/respuesta, en español, con la idea clave y la corrección de cada malentendido
-  (comparando con C#/Go/Python/JS). Se commitea junto con la etapa. Es distinto de `ejercicios_pendientes.txt`, que sí se
+- **Retroalimentación:** al recibir la frase de avance, **antes** de commitear y continuar, resume
+  las dudas reales del alumno en ese mini-paso en `retroalimentacion.md` (raíz del repo). Es **acumulativo** (una sección
+  por etapa, con las dudas de cada mini-paso en orden; la etapa más nueva al final; no se sobrescribe) y va en formato pregunta/respuesta, en español, con la idea clave y la corrección de cada malentendido
+  (comparando con C#/Go/Python/JS). Se commitea junto con el mini-paso. Es distinto de `ejercicios_pendientes.md`, que sí se
   reemplaza en cada etapa.
 
 ## 6. Dinámica
@@ -127,7 +143,8 @@ Claude revisa y explica los errores del compilador).
 
 ## 7. Etapas
 
-Cada etapa = 1 commit `etapa-NN: <descripción>` (sin tags). Marca `[x]` al cerrarla.
+Cada **mini-paso** = 1 commit `etapa-NN.M: <descripción>` (sin tags). Marca la etapa `[x]` al cerrar su último mini-paso.
+(Las etapas 00 y 01 se commitearon completas, como `etapa-NN: <descripción>`, antes de adoptar los mini-pasos.)
 
 | Estado | # | Entregable | Conceptos de Rust | Caps. | Checkpoint |
 |---|---|---|---|---|---|
@@ -158,4 +175,16 @@ cargo test
 
 ## 9. Estado actual
 
-Etapas 00 y 01 commiteadas. Etapa 02 en curso (sin commitear). Las dudas de cada etapa se acumulan en `retroalimentacion.md`.
+Etapas 00, 01 y el mini-paso 02.1 commiteados. Etapa 02 en curso: mini-paso **02.2** escrito y en fase de preguntas (sin
+commitear; se commitea como `etapa-02.2: ...` al escribir la frase de avance).
+Las dudas de cada mini-paso se acumulan en `retroalimentacion.md`.
+
+Mini-pasos de la etapa 02 (cada uno deja algo funcional):
+
+- **02.1** ✔ `struct Repo` e `impl`: cada repo de primer nivel es un `Repo`.
+- **02.2** Búsqueda recursiva: `find_repos` devuelve un `Vec<Repo>` a cualquier profundidad, se detiene en `.git` y salta
+  `node_modules`, `target` y `.venv`. (`Vec`, recursión)
+- **02.3** Nombre real: `git remote get-url origin` con `Command` → `owner/repo` (https y ssh) o el nombre de la carpeta,
+  en una tabla `nombre  ruta`. (`Command`, `String` vs `&str`)
+
+(Copia del código completo de la 02 antes de dividirla: `C:\Users\jorgeburgos\AppData\Local\Temp\claude\s\798804177473\scratchpad\main_etapa02_completa.rs`; puede borrarse con la limpieza del sistema.)
