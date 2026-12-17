@@ -1,84 +1,99 @@
-# Etapa 02.1: `struct` e `impl`
+# Etapa 02.2: búsqueda recursiva con `Vec`
 
 Etapa 02 = "tipos propios, `Vec`, `String` vs `&str` y `Command`" (caps. 3.1, 5, 5.1–5.2), dividida en mini-pasos.
-Abre una terminal en `D:\Desarrollo\learn-rust` y sigue esta lista.
+Abre una terminal en `D:\Desarrollo\learn-rust` y sigue esta lista. **Cada mini-paso deja algo funcional.**
 
 | Mini-paso | Qué hace la app al terminar | Conceptos |
 |---|---|---|
-| **02.1 (actual)** | Cada repo de primer nivel es un `Repo` | `struct`, `impl`, `new`, `&self` |
-| 02.2 | Encuentra repos a cualquier profundidad (salta `node_modules`, `target`, `.venv`) | `Vec<Repo>`, recursión |
+| 02.1 ✔ | Cada repo de primer nivel es un `Repo` | `struct`, `impl`, `new`, `&self` |
+| **02.2 (actual)** | Encuentra repos a cualquier profundidad (salta `node_modules`, `target`, `.venv`) | `Vec<Repo>`, recursión |
 | 02.3 | Muestra `owner/repo` de GitHub (o el nombre de la carpeta) en una tabla | `Command`, `String` vs `&str` |
 
 ## 1. Qué cambió
 
-- **`src/main.rs`:** el comportamiento es el mismo de la etapa 01 (lista repos de primer nivel). Lo nuevo es que cada repo
-  ahora es un valor de un tipo propio, `Repo`.
-- **Nuevo:** `struct Repo { path }`, `Repo::new` y el método `repo.print()`.
-- Sin dependencias nuevas.
+Solo `src/main.rs`:
+
+- Nueva función `find_repos(dir: &Path) -> Vec<Repo>`: busca repos en **todas** las subcarpetas.
+- Si una carpeta tiene `.git`, es un repo y **no se baja más**. Si no, la función se llama a sí misma con cada subcarpeta
+  (recursión).
+- Se saltan `node_modules`, `target` y `.venv`.
+- `main` ahora llama a `find_repos` y recorre el `Vec` resultante, en vez de hacer el `read_dir` directamente.
+
+El comando es el mismo: `cargo run -- D:\Desarrollo`.
 
 ## 2. Qué ver (abre `src/main.rs`)
 
-| Línea | Qué es | Qué fijarse (C# / Go) |
+| Dónde | Qué mirar | Equivalente |
 |---|---|---|
-| `main.rs:10` | `struct Repo` | Solo datos, sin métodos (C#: class/record; Go: struct). Campos privados por defecto |
-| `main.rs:16` | `impl Repo { ... }` | Las funciones van **aparte** de los datos, como en Go (`func (r Repo) ...`); en C# van dentro de la clase |
-| `main.rs:19` | `fn new(path: PathBuf) -> Repo` | Función asociada, sin `self` (C#: método `static`; Go: `NewRepo()`). `new` es una convención, no un constructor especial |
-| `main.rs:25` | `fn print(&self)` | Método de instancia: `&self` es el `this` de C# / el receptor de Go |
-| `main.rs:65` | `Repo::new(path)` | `Tipo::funcion(...)` llama a una función asociada |
-| `main.rs:66` | `repo.print()` | `valor.metodo()` llama a un método (igual que en C#) |
+| `find_repos` (firma) | `&Path` entra "prestado" y sale un `Vec<Repo>` nuevo | C#: `List<Repo> FindRepos(string dir)`; Go: `func findRepos(dir string) []Repo` |
+| `vec![Repo::new(...)]` | `vec![...]` crea un `Vec` con esos elementos | C#: `new List<Repo> { ... }`; Go: `[]Repo{...}` |
+| `let mut repos = Vec::new()` | `mut` es obligatorio para poder agregar elementos | C#: `new List<Repo>()` (una `List` siempre se puede modificar) |
+| `repos.extend(find_repos(&path))` | la recursión: la función se llama a sí misma y `extend` agrega todos los resultados | C#: `AddRange`; Go: `append(a, b...)` |
+| `repos` al final, sin `;` ni `return` | la última expresión del bloque es el valor que devuelve la función | C#: `=> expr`; Go necesita `return` |
+| `for repo in &repos` en `main` | `&repos` presta el `Vec` para recorrerlo; `repos.len()` sigue disponible después | C#: `foreach` no consume la lista |
 
 ## 3. Qué probar (jugar)
 
-Edita `src/main.rs`, ejecuta `cargo build` y lee el error completo de cada caso.
-Al terminar, vuelve al código original con `git checkout src/main.rs`.
-
-> La etapa 02 aún no está commiteada: si quieres conservar algo, copia antes tu versión.
-
-- **a.** Quita `&self` de `fn print` (déjalo `fn print()`) → ¿cómo se llama ahora y por qué falla `repo.print()`?
-- **b.** Después de `let repo = Repo::new(path);` agrega `println!("{}", path.display());` → error `E0382`
-  (borrow of moved value). Es el adelanto de la etapa 04: `path` se entregó a `Repo::new`.
-- **c.** Quita el campo `path` del `Repo { path }` dentro de `new` → error por campo faltante (`E0063`).
-- **d.** Agrega un segundo método `fn name(&self) -> String` que devuelva el nombre de la carpeta (pista: `file_name()`).
+1. Corre `cargo run -- D:\Desarrollo`. En mi máquina salen los mismos 24 repos que antes: no hay repos anidados.
+2. Crea un árbol de prueba y mira qué encuentra:
+   ```powershell
+   mkdir -p $env:TEMP\arbol\org\app\.git, $env:TEMP\arbol\org\app\sub\.git, $env:TEMP\arbol\org\deep\uno\dos\.git, $env:TEMP\arbol\node_modules\x\.git
+   cargo run -- $env:TEMP\arbol
+   ```
+   Debe listar `org\app` y `org\deep\uno\dos`. **No** debe listar `app\sub` (la búsqueda se detiene en `.git`) ni
+   `node_modules\x` (esa carpeta se salta).
+3. Quita `&& name != "node_modules"` de la condición y repite: ahora sí aparece `node_modules\x`.
+4. Quita el `mut` de `let mut repos` y lee el error (E0596).
+5. Cambia `for repo in &repos` por `for repo in repos` y lee el error (E0382).
+6. Para volver al código del mini-paso: `git checkout src/main.rs`.
 
 ## 4. Comandos a ejecutar
 
 ```powershell
-cargo run -- D:\Desarrollo               # lista los repos de primer nivel (igual que la etapa 01)
-cargo run                                # sin ruta: imprime el uso por stderr
+cargo run -- D:\Desarrollo
 cargo fmt
 cargo clippy -- -D warnings
 ```
 
 ## 5. Errores comunes de novato
 
-- **Creer que `impl` va dentro del `struct`.** Son dos bloques separados: `struct` (datos) e `impl` (funciones).
-- **Olvidar `&self`** en un método: sin `self` es una función asociada y no se puede llamar como `repo.print()`:
+- **Olvidar `mut` en un `Vec` al que le agregas elementos:**
 
   ```text
-  error[E0599]: no method named `print` found for struct `Repo` in the current scope
-   8 |     repo.print();
-     |          ^^^^^ this is an associated function, not a method
-  help: use associated function syntax instead: Repo::print();
+  error[E0596]: cannot borrow `repos` as mutable, as it is not declared as mutable
+   3 |     repos.extend(vec![1, 2]);
+     |     ^^^^^ cannot borrow as mutable
+  help: let mut repos = Vec::new();
   ```
-- **Usar una variable después de entregarla** (`Repo::new(path)` y luego `path`). Se explica a fondo en la etapa 04:
+
+  En C# una `List` siempre se puede modificar; en Rust la variable tiene que declararse `mut`.
+- **Recorrer un `Vec` sin `&` y usarlo después.** `for r in repos` se queda con el `Vec` (move):
 
   ```text
-  error[E0382]: borrow of moved value: `path`
-   9 |     let repo = Repo::new(path);
-     |                          ---- value moved here
-  11 |     println!("{}", path.display());
-     |                    ^^^^ value borrowed here after move
+  error[E0382]: borrow of moved value: `repos`
+   3 |     for r in repos {
+     |              ----- `repos` moved due to this implicit call to `.into_iter()`
+   6 |     println!("{}", repos.len());
+     |                    ^^^^^ value borrowed here after move
+  help: consider iterating over a slice of the `Vec<String>`'s content
+   3 |     for r in &repos {
   ```
 
-  `Repo` se quedó con el valor. El compilador sugiere `path.clone()`, pero lo correcto casi siempre es no usar `path`
-  después, o leer `repo.path`.
-- **Olvidar `mut` al modificar un campo** (`repo.path = ...`). `mut` va en la variable, no en el campo:
+  Se arregla con `&repos`, que solo lo presta. En C# `foreach` nunca consume la lista.
+- **Poner `;` en la última línea de una función que devuelve un valor:**
 
   ```text
-  error[E0594]: cannot assign to `repo.path`, as `repo` is not declared as mutable
-  help: let mut repo = Repo { ... };
+  error[E0308]: mismatched types
+   1 | fn cuenta(n: u32) -> u32 {
+     |                      ^^^ expected `u32`, found `()`
+   5 |     cuenta(n - 1) + 1;
+     |                      - help: remove this semicolon to return this value
   ```
-- **Pensar que `new` es obligatorio.** Es solo una convención; podría llamarse `create`.
+
+  Con `;` la expresión deja de ser el valor de retorno y la función devuelve "nada" (`()`).
+- **Recursión sin caso base.** Aquí el caso base es "esta carpeta tiene `.git`" (o ya no tiene subcarpetas). Sin él, el
+  programa se queda sin pila (*stack overflow*), igual que en C# o Go.
+- **`clone()` del `Vec` para "arreglar" un move.** Compila, pero copia todo. Casi siempre lo correcto es prestar con `&`.
 
 ## 6. Checkpoint del libro
 
@@ -86,14 +101,13 @@ Ninguno en este mini-paso (el de la etapa 03 es "enum con datos + `match` exhaus
 
 ## 7. Mini ejercicio
 
-Dale un segundo dato a `Repo`: un campo `number: u32` (su posición en la lista). Haz que:
+**APIs que usa: ninguna nueva.** Solo repites cosas que ya están en `find_repos`.
 
-1. `struct Repo` tenga el campo `number`.
-2. `Repo::new` reciba también el número y lo guarde.
-3. `print` imprima `"{number}. {ruta}"`, por ejemplo `3. D:\Desarrollo\learn-rust` (usa `self.number` y `self.path.display()`).
-4. En `main`, llames `Repo::new(path, found + 1)` (`found` es el contador de la línea 52; empieza en 0, por eso el `+ 1`).
-
-Solo usa lo que ya viste: campos, constructor y `&self`.
+1. Salta también las carpetas `bin` y `obj` (las de build de C#): agrega dos condiciones más a la línea del `if`, con el
+   mismo `&& name != "..."` que ya usan `node_modules`, `target` y `.venv`. Compruébalo con el árbol de prueba creando
+   `bin\z\.git`: antes aparecía, ahora no.
+2. Extra: en `main`, justo antes del `for`, imprime cuántos repos hay con
+   `println!("Encontré {} repos:", repos.len());` (`len()` ya la usa la última línea de `main`).
 
 ## 8. Preguntas y respuestas
 

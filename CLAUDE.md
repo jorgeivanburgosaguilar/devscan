@@ -175,14 +175,14 @@ cargo test
 
 ## 9. Estado actual
 
-Etapas 00, 01 y el mini-paso 02.1 commiteados. Etapa 02 en curso: mini-paso **02.2** escrito y en fase de preguntas (sin
-commitear; se commitea como `etapa-02.2: ...` al escribir la frase de avance).
+Etapas 00, 01 y los mini-pasos 02.1 y 02.2 commiteados. Etapa 02 en curso: mini-paso **02.3** escrito y en fase de
+preguntas (sin commitear; se commitea como `etapa-02.3: ...` al escribir la frase de avance).
 Las dudas de cada mini-paso se acumulan en `retroalimentacion.md`.
 
 Mini-pasos de la etapa 02 (cada uno deja algo funcional):
 
 - **02.1** ✔ `struct Repo` e `impl`: cada repo de primer nivel es un `Repo`.
-- **02.2** Búsqueda recursiva: `find_repos` devuelve un `Vec<Repo>` a cualquier profundidad, se detiene en `.git` y salta
+- **02.2** ✔ Búsqueda recursiva: `find_repos` devuelve un `Vec<Repo>` a cualquier profundidad, se detiene en `.git` y salta
   `node_modules`, `target` y `.venv`. (`Vec`, recursión)
 - **02.3** Nombre real: `git remote get-url origin` con `Command` → `owner/repo` (https y ssh) o el nombre de la carpeta,
   en una tabla `nombre  ruta`. (`Command`, `String` vs `&str`)

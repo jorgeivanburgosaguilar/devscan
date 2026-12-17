@@ -1,9 +1,9 @@
-// Etapa 02.1: `struct` e `impl` (un tipo propio con datos y funciones).
+// Etapa 02.2: `Vec` y recursión (encontrar repos a cualquier profundidad).
 //
-// Uso: devscan <ruta>   -> igual que la etapa 01 (solo primer nivel), pero cada repo ahora es un `Repo`.
+// Uso: devscan <ruta>   -> busca repos git en TODAS las subcarpetas, no solo en el primer nivel.
 use std::env;
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 // `struct` agrupa datos con nombre (C#: class/record sin métodos; Go: struct).
 // `PathBuf` es la ruta con dueño (C#: un `string` de ruta; Go: un `string`).
@@ -11,20 +11,58 @@ struct Repo {
     path: PathBuf,
 }
 
-// `impl` es el bloque donde van las funciones del tipo. Aparte de los datos, como en Go
-// (`func (r Repo) ...`); en C# irían dentro de la clase.
+// `impl` es el bloque donde van las funciones del tipo (Go: `func (r Repo) ...`; C#: dentro de la clase).
 impl Repo {
     // Función asociada (sin `self`): equivale a un método `static` de C# o a `NewRepo()` de Go.
-    // Rust no tiene constructores especiales: `new` es solo una convención. Se llama `Repo::new(...)`.
+    // `new` es solo una convención, no un constructor especial. Se llama `Repo::new(...)`.
     fn new(path: PathBuf) -> Repo {
         Repo { path } // sintaxis corta: el campo `path` recibe la variable `path`
     }
 
     // Método (con `&self`): `&self` es el `this` de C# / el receptor de Go. Se llama `repo.print()`.
-    // El `&` significa "solo lo miro, no me lo quedo" (el detalle llega en la etapa 04).
     fn print(&self) {
         println!("{}", self.path.display());
     }
+}
+
+// Búsqueda recursiva: si la carpeta tiene `.git` es un repo y NO se baja más (así no se entra a `.git` ni a
+// los submódulos); si no, se revisa cada subcarpeta llamando a esta misma función.
+//
+// `&Path` es la ruta *prestada* ("solo la miro, no me la quedo"; el detalle llega en la etapa 04).
+// `Vec<Repo>` es una lista que crece (C#: `List<Repo>`; Go: un slice `[]Repo`).
+fn find_repos(dir: &Path) -> Vec<Repo> {
+    if dir.join(".git").exists() {
+        // `vec![...]` crea un `Vec` con esos elementos (aquí, uno solo).
+        return vec![Repo::new(dir.to_path_buf())];
+    }
+
+    // `mut` porque vamos a agregarle elementos: sin `mut`, `extend` no compila (error E0596).
+    let mut repos = Vec::new();
+
+    let entries = match fs::read_dir(dir) {
+        Ok(entries) => entries,
+        // Sin permisos o la carpeta desapareció: se omite en silencio y se devuelve lo que haya (nada).
+        Err(_) => return repos,
+    };
+
+    for entry in entries {
+        let entry = match entry {
+            Ok(entry) => entry,
+            Err(_) => continue,
+        };
+
+        let path = entry.path();
+        let name = entry.file_name();
+
+        // Carpetas enormes que nunca contienen repos útiles: no vale la pena recorrerlas.
+        if path.is_dir() && name != "node_modules" && name != "target" && name != ".venv" {
+            // Recursión: la función se llama a sí misma (igual que en C# o Go).
+            // `extend` mueve todos los repos del `Vec` hijo dentro de `repos` (C#: `AddRange`; Go: `append(a, b...)`).
+            repos.extend(find_repos(&path));
+        }
+    }
+
+    repos // sin `;` ni `return`: la última expresión del bloque es el valor que devuelve la función
 }
 
 fn main() {
@@ -41,32 +79,13 @@ fn main() {
         }
     };
 
-    let entries = match fs::read_dir(root) {
-        Ok(entries) => entries,
-        Err(e) => {
-            eprintln!("No se pudo leer '{root}': {e}");
-            return;
-        }
-    };
+    let repos = find_repos(Path::new(root));
 
-    let mut found = 0;
-
-    for entry in entries {
-        let entry = match entry {
-            Ok(entry) => entry,
-            Err(_) => continue,
-        };
-
-        let path = entry.path();
-
-        if path.join(".git").exists() {
-            // `path` se entrega a `Repo::new` y ya no se usa después (por eso no hace falta `&`;
-            // el porqué completo está en la etapa 04).
-            let repo = Repo::new(path);
-            repo.print();
-            found += 1;
-        }
+    // `&repos` presta el `Vec` para recorrerlo sin consumirlo; por eso `repos.len()` sigue disponible después.
+    // Sin el `&`, el `for` se quedaría con el `Vec` y la última línea no compilaría (E0382).
+    for repo in &repos {
+        repo.print();
     }
 
-    println!("{found} repos encontrados");
+    println!("{} repos encontrados", repos.len());
 }

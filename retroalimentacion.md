@@ -150,3 +150,40 @@ Un mini-paso que solo crea un `struct` e imprime "no sirve". Desde 02.2, **cada 
 `devscan`** y los conceptos se enseñan al servicio de esa función. Los mini ejercicios solo usan APIs ya vistas; si
 proponen una nueva, se dice cuál es. (El ejercicio de 02.1 también se rehízo: un campo `number` dentro del `Repo`, no un
 parámetro suelto.)
+
+### 02.2: `Vec` y búsqueda recursiva
+
+#### 1. ¿Por qué se importa `Path`? ¿Es como tomar partes de una librería en Python?
+Sí, se parece a `from pathlib import Path, PurePath`: traes nombres concretos para usarlos sin la ruta completa. En C#,
+`using System.IO;` trae todo el namespace; en Go importas el paquete entero. El import no carga nada extra en el programa:
+solo le dice al compilador qué nombre corto usar. `Path` es la ruta prestada y `PathBuf` la ruta con dueño.
+
+#### 2. ¿Qué hace `return vec![Repo::new(dir.to_path_buf())];`?
+Se lee de adentro hacia afuera: `to_path_buf()` copia la ruta prestada a una propia (el `Repo` necesita ser dueño),
+`Repo::new` construye el repo, `vec![...]` lo mete en una lista de un elemento y `return` sale sin revisar subcarpetas.
+Equivale a `return new List<Repo> { new Repo(dir) }` en C#.
+
+#### 3. ¿`vec!` es un macro? ¿Por qué no hay `&` ahí? ¿Rust presta "cuando le conviene"?
+- Sí, el `!` marca un macro: código que se expande antes de compilar. Hace falta porque una función normal no acepta un
+  número variable de argumentos. Los macros propios se ven en la etapa 07.
+- No hay `&` porque en cada paso se **entrega** un valor nuevo (copia → `Repo` → lista → quien llamó).
+- Rust solo presta solo en los **métodos con punto** (`repo.print()` es `Repo::print(&repo)`). En los argumentos de una
+  función nunca: tú pones `&` o no según la firma.
+
+#### 4. ¿Por qué `extend` no lleva `&`? ¿No se está prestando la misma lista hacia arriba?
+No es la misma lista: cada nivel de la recursión crea **la suya** y al terminar se la **entrega** al de arriba (`return`
+mueve, no presta). `extend` recibe esa lista, saca los repos uno por uno y los pone en la suya; la lista del hijo se
+descarta. Prestar sería imposible: las variables locales mueren al terminar la función, y una referencia a ellas apuntaría
+a la nada. En Go es lo mismo con `append(repos, hijos...)`.
+
+#### 5. ¿Entonces `return` mueve la información y por eso no hay referencia?
+Sí. `return repos` cede la lista a quien llamó; la variable muere pero la lista sigue viva con otro dueño. Devolver
+`&repos` (una referencia a una local) no compila: es el clásico "puntero a variable local" de C, que en Rust no puede pasar.
+
+#### 6. ¿De dónde sale `target` en la lista de carpetas saltadas?
+Es la carpeta de build de Rust (y también de Maven): como `node_modules` en Node o `bin`/`obj` en C#. Nunca contiene repos
+útiles y pesa gigas. `devscan junk` (etapa 08) las va a listar para sugerir su borrado.
+
+#### 7. Lo que se perdió al refactorizar
+Antes `main` avisaba si la ruta raíz no existía. Ahora `find_repos` omite los errores en silencio y solo imprime
+"0 repos encontrados". Queda pendiente decidir dónde poner ese aviso (con `Result`, etapa 05).
